@@ -1,7 +1,7 @@
 import os
 
 # --- API & SECURITY ---
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "gsk_xyz")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 MODEL_NAME = "openai/gpt-oss-120b"
 
 # --- WHITE-LABEL SAAS & RESTAURANT BRANDING ---
