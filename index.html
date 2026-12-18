@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhatsApp Auto Ordering System</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  :root {
+    --bg-canvas: #0b1218;
+    --surface-card: #ffffff;
+    --surface-muted: #f4f6f8;
+    --chat-bg: #efeae2;
+    --chat-dot: rgba(11, 20, 26, 0.08);
+    --brand-primary: #008069;
+    --brand-dark: #065f50;
+    --accent-mint: #25d366;
+    --bubble-bot: #ffffff;
+    --bubble-user: #d9fdd3;
+    --text-main: #111b21;
+    --text-muted: #54656f;
+    --border-subtle: #e2e8f0;
+    --danger: #d93025;
+  }
+
+  body {
+    min-height: 100vh;
+    width: 100%;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(37, 211, 102, 0.12), transparent 40%),
+      radial-gradient(circle at 80% 85%, rgba(0, 128, 105, 0.16), transparent 45%),
+      var(--bg-canvas);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    color: var(--text-main);
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+  }
+
+  .phone {
+    width: 100%;
+    max-width: 430px;
+    height: min(820px, calc(100vh - 80px));
+    min-height: 560px;
+    background: var(--chat-bg);
+    border-radius: 24px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--brand-primary), var(--brand-dark));
+    color: #fff;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    z-index: 10;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .avatar {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    background: #ffffff;
+    color: var(--brand-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.4px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  }
+
+  .brand-info {
+    min-width: 0;
+  }
+
+  .brand-info h3 {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .verified {
+    background: var(--accent-mint);
+    color: #072614;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 5px;
+    flex-shrink: 0;
+  }
+
+  .brand-info span {
+    font-size: 11px;
+    color: #d9fdd3;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+  }
+
+  .header-btns {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .btn-top {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    padding: 6px 9px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .btn-top:hover {
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .btn-top:active {
+    transform: scale(0.97);
+  }
+
+  .btn-orders {
+    background: var(--accent-mint);
+    color: #072614;
+    border-color: transparent;
+    font-weight: 700;
+  }
+
+  .btn-orders:hover {
+    background: #34e074;
+  }
+
+  /* Chat Area */
+  .chat-box {
+    flex: 1;
+    padding: 14px 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background-color: var(--chat-bg);
+    background-image: radial-gradient(var(--chat-dot) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .chat-box::-webkit-scrollbar,
+  .modal-body::-webkit-scrollbar,
+  .quick-bar::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  .chat-box::-webkit-scrollbar-thumb,
+  .modal-body::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.18);
+    border-radius: 999px;
+  }
+
+  .msg {
+    max-width: 84%;
+    padding: 9px 12px 6px 12px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    line-height: 1.48;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    box-shadow: 0 1px 2px rgba(17, 27, 33, 0.12);
+    animation: fadeIn 0.16s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .bot {
+    background: var(--bubble-bot);
+    align-self: flex-start;
+    border-top-left-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+  }
+
+  .user {
+    background: var(--bubble-user);
+    align-self: flex-end;
+    border-top-right-radius: 4px;
+    border: 1px solid rgba(0, 128, 105, 0.1);
+  }
+
+  .meta {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .ticks {
+    color: #34b7f1;
+    font-weight: 700;
+  }
+
+  .menu-img {
+    width: 100%;
+    border-radius: 10px;
+    margin-top: 7px;
+    cursor: pointer;
+    border: 1px solid var(--border-subtle);
+    display: block;
+  }
+
+  /* Quick Action Chips */
+  .quick-bar {
+    background: #f8fafc;
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .chip {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: var(--brand-dark);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+
+  .chip:hover {
+    background: #ecfdf5;
+    border-color: var(--brand-primary);
+  }
+
+  /* Composer */
+  .input-area {
+    background: var(--surface-muted);
+    padding: 9px 10px 11px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .btn-pin {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1px solid var(--border-subtle);
+    background: #ffffff;
+    color: var(--brand-primary);
+    font-size: 17px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+  }
+
+  .btn-pin:hover {
+    background: #f0fdf4;
+  }
+
+  .input-area input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 15px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    outline: none;
+    font-size: 13.5px;
+    background: #ffffff;
+    color: var(--text-main);
+    transition: border-color 0.15s ease;
+  }
+
+  .input-area input:focus {
+    border-color: var(--brand-primary);
+  }
+
+  .btn-send {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: none;
+    background: var(--brand-primary);
+    color: #ffffff;
+    font-size: 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 8px rgba(0, 128, 105, 0.28);
+    transition: background 0.15s ease, transform 0.12s ease;
+  }
+
+  .btn-send:hover {
+    background: var(--brand-dark);
+  }
+
+  .btn-send:active {
+    transform: scale(0.95);
+  }
+
+  /* Kitchen POS Modal & How to Use Modal */
+  .orders-modal,
+  .guide-modal {
+    position: absolute;
+    inset: 0;
+    background: var(--surface-muted);
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+  }
+
+  .guide-modal {
+    z-index: 60;
+  }
+
+  .orders-modal.open,
+  .guide-modal.open {
+    display: flex;
+  }
+
+  .modal-header {
+    background: linear-gradient(135deg, var(--brand-dark), var(--brand-primary));
+    color: #ffffff;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .modal-body {
+    flex: 1;
+    padding: 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .order-card {
+    background: var(--surface-card);
+    padding: 13px 14px;
+    border-radius: 14px;
+    border-left: 4px solid var(--brand-primary);
+    border-top: 1px solid var(--border-subtle);
+    border-right: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    font-size: 13px;
+  }
+
+  .order-card h4 {
+    color: var(--brand-dark);
+    margin-bottom: 6px;
+    font-size: 13.5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .order-card p {
+    margin: 4px 0;
+    color: #1e293b;
+    line-height: 1.4;
+  }
+
+  .order-notes {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .status-select {
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--brand-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--brand-dark);
+    background: #ecfdf5;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .guide-step {
+    background: var(--surface-card);
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--brand-primary);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+  }
+
+  .guide-step-num {
+    display: inline-block;
+    background: #ecfdf5;
+    color: var(--brand-dark);
+    font-weight: 700;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 5px;
+  }
+
+  .guide-step h4 {
+    font-size: 13.5px;
+    color: var(--text-main);
+    margin-bottom: 3px;
+  }
+
+  .guide-step p {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  /* Full-Screen Image Lightbox Modal */
+  .img-lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 20, 26, 0.94);
+    z-index: 9999;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    backdrop-filter: blur(6px);
+  }
+
+  .img-lightbox.open {
+    display: flex;
+  }
+
+  .img-lightbox img {
+    max-width: 92vw;
+    max-height: 90vh;
+    width: auto;
+    height: auto;
+    border-radius: 14px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+    object-fit: contain;
+  }
+
+  .lightbox-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lightbox-close:hover {
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  /* Side Social Dock (Right side of phone) */
+  .side-dock {
+    position: fixed;
+    right: 24px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 20;
+  }
+
+  .side-dock a {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  }
+
+  .side-dock a:hover {
+    background: var(--accent-mint);
+    color: #072614;
+    transform: translateX(-3px);
+  }
+
+  /* Credit Footer */
+  .credit-bar {
+    color: #cbd5e1;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  .credit-bar strong {
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  @media (max-width: 640px) {
+    body {
+      padding: 0;
+      gap: 0;
+      background: var(--chat-bg);
+    }
+
+    .phone {
+      max-width: 100%;
+      height: 100vh;
+      min-height: 100vh;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+    }
+
+    .side-dock,
+    .credit-bar {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="phone">
+      <div class="header">
+        <div class="brand">
+          <div class="avatar" id="brandAvatar">WA</div>
+          <div class="brand-info">
+            <h3><span id="brandTitle">WhatsApp Auto Ordering System</span> <span class="verified">✓</span></h3>
+            <span id="statusText">Online • Ready to Order</span>
+          </div>
+        </div>
+        <div class="header-btns">
+          <button type="button" class="btn-top" id="btnGuide">How to Use</button>
+          <button type="button" class="btn-top btn-orders" id="btnOrders">Kitchen (<span id="orderCount">0</span>)</button>
+          <button type="button" class="btn-top" id="btnReset">New Chat</button>
+        </div>
+      </div>
+
+      <div class="chat-box" id="chatBox"></div>
+
+      <div class="quick-bar">
+        <button type="button" class="chip" data-msg="Menu bhejo">📋 Menu</button>
+        <button type="button" class="chip" data-msg="1 Mutton Sajji Full">🍖 Mutton Sajji</button>
+        <button type="button" class="chip" data-msg="Mera order status kya hai?">📦 Track Order</button>
+        <button type="button" class="chip" data-msg="Confirm my order">✅ Confirm Order</button>
+      </div>
+
+      <div class="input-area">
+        <button type="button" class="btn-pin" id="btnPin" title="Share Live GPS Pin">📍</button>
+        <input type="text" id="msgInput" placeholder="Type a message..." autocomplete="off">
+        <button type="button" class="btn-send" id="btnSend" title="Send">➤</button>
+      </div>
+
+      <div class="orders-modal" id="ordersModal">
+        <div class="modal-header">
+          <div>
+            <h3 style="font-size:15px;">Live Kitchen POS Dashboard 📋</h3>
+            <span style="font-size:11px;color:#d9fdd3;">SQLite Database • Real-time Status Control</span>
+          </div>
+          <button type="button" class="btn-top" id="btnCloseModal">✕ Close</button>
+        </div>
+        <div class="modal-body" id="ordersList"></div>
+      </div>
+
+      <div class="guide-modal" id="guideModal">
+        <div class="modal-header">
+          <div>
+            <h3 style="font-size:15px;">How to Use Guide</h3>
+            <span style="font-size:11px;color:#d9fdd3;">Step-by-step ordering flow</span>
+          </div>
+          <button type="button" class="btn-top" id="btnCloseGuide">✕ Close</button>
+        </div>
+        <div class="modal-body">
+          <div class="guide-step">
+            <span class="guide-step-num">Step 1</span>
+            <h4>Request the Menu</h4>
+            <p>Type <b>Menu bhejo</b> in the chat or click the <b>📋 Menu</b> button.</p>
+          </div>
+          <div class="guide-step">
+            <span class="guide-step-num">Step 2</span>
+            <h4>Select Item &amp; Quantity</h4>
+            <p>Enter the item name and quantity you want, for example <b>1 Mutton Sajji</b>.</p>
+          </div>
+          <div class="guide-step">
+            <span class="guide-step-num">Step 3</span>
+            <h4>Choose Half or Full</h4>
+            <p>For items available in both sizes, specify whether you want <b>Half</b> or <b>Full</b>.</p>
+          </div>
+          <div class="guide-step">
+            <span class="guide-step-num">Step 4</span>
+            <h4>Confirm Your Order</h4>
+            <p>After adding your items, type <b>Confirm my order</b> or click <b>✅ Confirm Order</b>.</p>
+          </div>
+          <div class="guide-step">
+            <span class="guide-step-num">Step 5</span>
+            <h4>Enter Name, 11-Digit Number &amp; Address</h4>
+            <p>Enter your name, your <b>11-digit number</b> (since the project is in testing, you can enter any 11-digit number), and your delivery address (or share <b>📍 Pin</b>) to confirm the order.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-dock">
+      <!-- LinkedIn Icon -->
+      <a href="https://www.linkedin.com/in/m-zainkhan/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="LinkedIn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+        </svg>
+      </a>
+
+      <!-- GitHub Icon -->
+      <a href="https://github.com/Zain-Khan-AI" target="_blank" rel="noopener noreferrer" title="GitHub" aria-label="GitHub">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="credit-bar">
+    <span>Generated by <strong>Zain Khan</strong></span>
+  </div>
+
+  <div class="img-lightbox" id="imgLightbox">
+    <button type="button" class="lightbox-close" id="btnCloseLightbox" title="Close">✕</button>
+    <img id="lightboxImg" src="" alt="Menu Preview">
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      let brandName = "WhatsApp Auto Ordering System";
+      let brandArea = "Ready to Order";
+
+      let sessionId = localStorage.getItem("woa_session_id");
+      if (!sessionId) {
+        sessionId = "cust_" + Math.random().toString(36).substring(2, 10);
+        localStorage.setItem("woa_session_id", sessionId);
+      }
+
+      const chatBox = document.getElementById("chatBox");
+      const msgInput = document.getElementById("msgInput");
+      const statusText = document.getElementById("statusText");
+      const imgLightbox = document.getElementById("imgLightbox");
+      const lightboxImg = document.getElementById("lightboxImg");
+      const guideModal = document.getElementById("guideModal");
+
+      function getTime() {
+        return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatText(text) {
+        return escapeHtml(text)
+          .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
+          .replace(/\*(.*?)\*/g, "<b>$1</b>")
+          .replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#008069;font-weight:600;">Open Map 📍</a>');
+      }
+
+      function appendMessage(text, sender, imageUrl = null, isHtml = false) {
+        const div = document.createElement("div");
+        div.className = "msg " + sender;
+        const content = isHtml ? text : formatText(text);
+        const ticks = sender === "user" ? '<span class="ticks">✓✓</span>' : "";
+        div.innerHTML = content + '<div class="meta"><span>' + getTime() + '</span>' + ticks + '</div>';
+        if (imageUrl) {
+          const img = document.createElement("img");
+          const freshUrl = imageUrl + (imageUrl.includes("?") ? "&" : "?") + "v=" + Date.now();
+          img.src = freshUrl;
+          img.alt = "Restaurant Menu";
+          img.className = "menu-img";
+          img.onclick = function () {
+            lightboxImg.src = freshUrl;
+            imgLightbox.classList.add("open");
+          };
+          div.insertBefore(img, div.querySelector(".meta"));
+        }
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return div;
+      }
+
+      async function loadBrandConfig() {
+        try {
+          const res = await fetch("/api/config");
+          if (res.ok) {
+            const cfg = await res.json();
+            brandName = cfg.brand_name || brandName;
+            brandArea = cfg.area || brandArea;
+            document.title = brandName + " — " + (cfg.saas_name || "WhatsApp Auto Ordering System");
+            document.getElementById("brandTitle").innerText = brandName;
+            document.getElementById("brandAvatar").innerText = cfg.initials || "WA";
+            statusText.innerText = "Online • " + brandArea;
+          }
+        } catch (e) {}
+      }
+
+      async function sendMessage(customText = null) {
+        const msg = customText !== null ? customText : msgInput.value.trim();
+        if (!msg) return;
+        appendMessage(msg, "user");
+        if (customText === null) msgInput.value = "";
+        statusText.innerText = "typing...";
+
+        try {
+          const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_id: sessionId, message: msg })
+          });
+          const data = await res.json();
+          statusText.innerText = "Online • " + brandArea;
+          appendMessage(data.reply, "bot", data.image_url);
+          if (data.order_placed) fetchOrders();
+        } catch (e) {
+          statusText.innerText = "Online • " + brandArea;
+          appendMessage("Server connection error.", "bot");
+        }
+      }
+
+      function sendLocationPin() {
+        if (!navigator.geolocation) {
+          appendMessage("Browser does not support GPS.", "bot");
+          return;
+        }
+        const bubble = appendMessage("📍 Tracking exact GPS location...", "user");
+        statusText.innerText = "locating...";
+
+        navigator.geolocation.getCurrentPosition(
+          async function (pos) {
+            const lat = pos.coords.latitude.toFixed(6);
+            const lng = pos.coords.longitude.toFixed(6);
+            const mapUrl = "https://www.google.com/maps?q=" + lat + "," + lng;
+
+            let exactAddress = brandArea + " (" + lat + ", " + lng + ")";
+            try {
+              const geoRes = await fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + lat + "&lon=" + lng);
+              const geoData = await geoRes.json();
+              if (geoData && geoData.display_name) {
+                exactAddress = geoData.display_name.split(",").slice(0, 3).join(",").trim();
+              }
+            } catch (err) {}
+
+            const pinMsg = "📍 " + exactAddress + " (" + mapUrl + ")";
+            bubble.innerHTML =
+              "📍 <b>Live Location Detected</b><br><span>" + escapeHtml(exactAddress) + "</span><br>" +
+              '<a href="' + mapUrl + '" target="_blank" rel="noopener noreferrer" style="color:#008069;font-weight:600;">Open in Google Maps 🗺️</a>' +
+              '<div class="meta"><span>' + getTime() + '</span><span class="ticks">✓✓</span></div>';
+
+            try {
+              const res = await fetch("/api/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ session_id: sessionId, message: pinMsg })
+              });
+              const data = await res.json();
+              statusText.innerText = "Online • " + brandArea;
+              appendMessage(data.reply, "bot", data.image_url);
+              if (data.order_placed) fetchOrders();
+            } catch (e) {
+              statusText.innerText = "Online • " + brandArea;
+            }
+          },
+          function () {
+            statusText.innerText = "Online • " + brandArea;
+            bubble.innerHTML = '❌ GPS Permission Denied. Please type address manually.<div class="meta"><span>' + getTime() + '</span></div>';
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      }
+
+      window.changeOrderStatus = async function (orderId, newStatus) {
+        await fetch("/api/orders/status", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order_id: orderId, status: newStatus })
+        });
+        fetchOrders();
+      };
+
+      async function fetchOrders() {
+        try {
+          const res = await fetch("/api/orders");
+          const orders = await res.json();
+          document.getElementById("orderCount").innerText = orders.length;
+          const list = document.getElementById("ordersList");
+          if (!orders.length) {
+            list.innerHTML = '<p style="text-align:center;color:#54656f;margin-top:30px;">No orders in database yet.</p>';
+            return;
+          }
+          const statuses = ["Confirmed 🔥", "Preparing 👨‍🍳", "Out for Delivery 🛵", "Delivered ✅"];
+          list.innerHTML = orders.map(function (o) {
+            return '<div class="order-card">' +
+              '<h4><span>' + escapeHtml(o.order_id) + ' • ' + escapeHtml(o.customer_name) + '</span>' +
+              '<select class="status-select" onchange="changeOrderStatus(\'' + escapeHtml(o.order_id) + '\', this.value)">' +
+              statuses.map(function (s) {
+                return '<option value="' + escapeHtml(s) + '"' + (o.status === s ? ' selected' : '') + '>' + escapeHtml(s) + '</option>';
+              }).join("") +
+              '</select></h4>' +
+              '<p><b>Phone:</b> ' + escapeHtml(o.customer_phone) + '</p>' +
+              '<p><b>Items:</b> ' + escapeHtml(o.items_ordered) + '</p>' +
+              '<p><b>Notes:</b> <span class="order-notes">' + escapeHtml(o.special_notes) + '</span></p>' +
+              '<p><b>Location:</b> ' + formatText(o.delivery_location) + '</p>' +
+              '<p><b>Total (COD):</b> Rs. ' + escapeHtml(o.total_bill_pkr) + ' • <small style="color:#54656f;">' + escapeHtml(o.created_at) + '</small></p>' +
+              '</div>';
+          }).join("");
+        } catch (e) {}
+      }
+
+      async function resetChat() {
+        try {
+          await fetch("/api/reset", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_id: sessionId, message: "" })
+          });
+        } catch (e) {}
+        chatBox.innerHTML = "";
+        appendMessage(
+          "Assalam-o-Alaikum! Welcome to <b>" + escapeHtml(brandName) + "</b> 🔥\nAap kya order karna chahein ge? (English & Roman Urdu supported)",
+          "bot",
+          null,
+          true
+        );
+      }
+
+      document.getElementById("btnSend").addEventListener("click", function () { sendMessage(); });
+      msgInput.addEventListener("keypress", function (e) { if (e.key === "Enter") sendMessage(); });
+      document.getElementById("btnPin").addEventListener("click", sendLocationPin);
+      document.getElementById("btnGuide").addEventListener("click", function () {
+        guideModal.classList.add("open");
+      });
+      document.getElementById("btnCloseGuide").addEventListener("click", function () {
+        guideModal.classList.remove("open");
+      });
+      document.getElementById("btnOrders").addEventListener("click", function () {
+        fetchOrders();
+        document.getElementById("ordersModal").classList.add("open");
+      });
+      document.getElementById("btnCloseModal").addEventListener("click", function () {
+        document.getElementById("ordersModal").classList.remove("open");
+      });
+      document.getElementById("btnCloseLightbox").addEventListener("click", function () {
+        imgLightbox.classList.remove("open");
+      });
+      imgLightbox.addEventListener("click", function (e) {
+        if (e.target === imgLightbox) imgLightbox.classList.remove("open");
+      });
+      document.getElementById("btnReset").addEventListener("click", resetChat);
+      document.querySelectorAll(".chip").forEach(function (btn) {
+        btn.addEventListener("click", function () { sendMessage(btn.dataset.msg); });
+      });
+
+      loadBrandConfig().then(resetChat);
+      fetchOrders();
+    });
+  </script>
+</body>
+</html>
